@@ -113,6 +113,7 @@ window.addEventListener('unhandledrejection', function (e) {
   #link a{display:block;margin-top:8px;padding:12px;background:#fff;border:1px solid #4a7c1f;border-radius:8px;color:#2d5a0a;text-align:center;font-size:16px;text-decoration:none}
   a.dl{display:block;box-sizing:border-box;margin:16px 0 0;padding:12px;background:#fff;border:1px solid #4a7c1f;border-radius:8px;color:#2d5a0a;text-align:center;font-size:15px;text-decoration:none}
   a.dl:active{background:#eef4e6}
+  #install{background:#fff;color:#2d5a0a;border:1px solid #4a7c1f;font-size:16px}
 </style>
 </head>
 <body>
@@ -128,6 +129,7 @@ window.addEventListener('unhandledrejection', function (e) {
 
 <div id="main" hidden>
   <button id="notif" type="button" hidden>🔔 Enable notifications</button>
+  <button id="install" type="button" hidden>📲 Install as app</button>
   <pre id="dbg" style="white-space:pre-wrap;word-break:break-all;font-size:11px;color:#333;margin:8px 0 0"></pre>
   <label>Your nickname</label>
   <select id="player"></select>
@@ -511,6 +513,33 @@ $('undo').onclick = () => {
     })
     .catch(e => msg('Error: ' + e.message));
 };
+
+// ---------- Установка как приложение (PWA) ----------
+let installEv = null;
+const isStandalone = () =>
+  window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();          // не показывать мини-баннер, показать нашу кнопку
+  installEv = e;
+  if (!isStandalone()) $('install').hidden = false;
+});
+window.addEventListener('appinstalled', () => {
+  installEv = null;
+  $('install').hidden = true;
+});
+$('install').onclick = async () => {
+  if (installEv) {
+    installEv.prompt();
+    await installEv.userChoice;
+    installEv = null;
+    $('install').hidden = true;
+  } else {
+    alert('On iPhone/iPad: tap Share, then “Add to Home Screen”');
+  }
+};
+// iPhone/iPad не умеют показывать системный запрос, поэтому там кнопка только с подсказкой
+if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !isStandalone()) $('install').hidden = false;
 
 // Фоновое обновление раз в минуту
 setInterval(() => {

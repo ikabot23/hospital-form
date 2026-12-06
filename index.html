@@ -377,11 +377,14 @@ function render(d, keepSel) {
   if (d.error) return askToken('Wrong secret code (server version ' + d.ver + ')');
   srv = d;
   data = withPending(d);
+  // открытые заявки: сбор не завершён (закрытые не показываем нигде)
+  const active = data.requests.filter(r => r.need > 0 && r.need - r.got > 0);
+  const activeNames = new Set(active.map(r => r.name.trim().toLowerCase()));
   const curP = $('player').value || lsGet('player');
   const curR = keepSel ? $('recipient').value : '';   // по умолчанию всегда выбирать заново
   fillSelect($('player'), data.players.map(n => ({ label: n, value: n })), curP, '— select nickname —');
   fillSelect($('recipient'),
-    data.requests.map(r => ({ label: r.name + ' (remaining ' + fmt(Math.max(r.need - r.got, 0)) + ')', value: r.name })),
+    active.map(r => ({ label: r.name + ' (remaining ' + fmt(Math.max(r.need - r.got, 0)) + ')', value: r.name })),
     curR, '— select request —');
   showInfo();
   showChips();
@@ -392,8 +395,9 @@ function render(d, keepSel) {
 
   // последние записи: боковая полоска в цвет получателя
   const rc = $('recent'); rc.innerHTML = '';
-  if (!data.recent.length) rc.innerHTML = '<div class="small">No entries yet</div>';
-  data.recent.forEach(r => {
+  const recent = data.recent.filter(r => activeNames.has(r.to.trim().toLowerCase()));
+  if (!recent.length) rc.innerHTML = '<div class="small">No entries yet</div>';
+  recent.forEach(r => {
     const div = document.createElement('div');
     div.className = 'card rec' + (r.cancelled ? ' off' : '') + (r.pending ? ' pend' : '');
     div.textContent = r.time + ' · ' + r.player + ' → ' + r.to + ': ' + fmt(r.total) +
@@ -405,7 +409,7 @@ function render(d, keepSel) {
 
   // заявки: полоска прогресса в цвет ячейки
   const rq = $('reqs'); rq.innerHTML = '';
-  data.requests.forEach(r => {
+  active.forEach(r => {
     const div = document.createElement('div');
     div.className = 'card';
     const pct = r.need ? Math.min(100, Math.round(r.got / r.need * 100)) : 0;
@@ -420,7 +424,7 @@ function render(d, keepSel) {
     rq.appendChild(div);
   });
 
-  updateBadge(data.requests);
+  updateBadge(active);
   updateSend();
 }
 

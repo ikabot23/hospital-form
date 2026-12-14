@@ -3,8 +3,7 @@
 // @namespace    travian-sheet-sender
 // @version      2.6
 // @description  Logs resources you send to an alliance hospital request into the shared sheet, plus a compact floating window with active requests (mobile-friendly)
-// @include      https://*.europe.travian.*/*
-// @include      https://*.international.travian.*/*
+// @include     https://ts5.x1.europe.travian.com/*
 // @grant        GM_xmlhttpRequest
 // @grant        GM_setValue
 // @grant        GM_getValue

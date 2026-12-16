@@ -7,27 +7,6 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script>
-// Временный логгер: собирает сообщения консоли, чтобы показать их на экране телефона
-window.__log = [];
-['log','info','warn','error','debug'].forEach(function (k) {
-  var o = console[k];
-  console[k] = function () {
-    try {
-      window.__log.push(k + ': ' + Array.prototype.map.call(arguments, function (a) {
-        if (a && a.message) return a.message;
-        if (typeof a === 'object') { try { return JSON.stringify(a); } catch (e) { return String(a); } }
-        return String(a);
-      }).join(' '));
-    } catch (e) {}
-    return o.apply(console, arguments);
-  };
-});
-window.addEventListener('error', function (e) { window.__log.push('onerror: ' + e.message); });
-window.addEventListener('unhandledrejection', function (e) {
-  window.__log.push('rejection: ' + ((e.reason && e.reason.message) || e.reason));
-});
-</script>
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script>
   window.OneSignalDeferred = window.OneSignalDeferred || [];
@@ -44,31 +23,12 @@ window.addEventListener('unhandledrejection', function (e) {
         // но именно этот вызов заставляет OneSignal зарегистрировать worker и оформить подписку
         await OneSignal.Notifications.requestPermission();
         await OneSignal.User.PushSubscription.optIn();
-
-        // Диагностика: ждём id подписки (до 10 с) и показываем состояние
-        const s = OneSignal.User.PushSubscription;
-        for (let i = 0; i < 10 && !s.id; i++) await new Promise(r => setTimeout(r, 1000));
-        const reg = await navigator.serviceWorker.getRegistration('/hospital-form/');
-        const bsub = (reg && reg.pushManager) ? await reg.pushManager.getSubscription() : null;
-        const regs = await navigator.serviceWorker.getRegistrations();
-        const rtxt = regs.length
-          ? regs.map(r => r.scope.replace(location.origin, '') + ' -> ' + ((r.active || r.installing || r.waiting || {}).scriptURL || 'no script').replace(location.origin, '')).join('\n')
-          : 'none';
-        const rep =
-          'id: ' + s.id +
-          '\ntoken: ' + (s.token ? 'yes' : 'NO') +
-          '\nbrowserSub: ' + (bsub ? 'yes' : 'NO') +
-          '\nperm: ' + Notification.permission +
-          '\nregistrations:\n' + rtxt +
-          '\n--- log ---\n' + window.__log.filter(l => l.indexOf('CoreModuleDirector') < 0).slice(-30).join('\n');
-        document.getElementById('dbg').textContent = rep;
       } catch (e) {
         alert('Error: ' + (e && e.message ? e.message : e));
       }
     };
 
     try {
-      try { OneSignal.Debug.setLogLevel('trace'); } catch (e) {}
       await OneSignal.init({
         appId: "e0bce331-a09e-4bb2-a8bd-002f106fc210",
         safari_web_id: "web.onesignal.auto.48d27e8c-5bf0-4f8f-a083-e09c208eb2cb",
@@ -130,7 +90,6 @@ window.addEventListener('unhandledrejection', function (e) {
 
 <div id="main" hidden>
   <button id="notif" type="button" hidden>🔔 Enable notifications</button>
-  <pre id="dbg" style="white-space:pre-wrap;word-break:break-all;font-size:11px;color:#333;margin:8px 0 0"></pre>
   <label>Your nickname</label>
   <select id="player"></select>
 

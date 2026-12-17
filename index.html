@@ -69,6 +69,7 @@
   .bar{height:8px;background:#ddd;border-radius:4px;overflow:hidden;margin-top:6px}
   .bar i{display:block;height:100%;background:#4a7c1f}
   .small{font-size:13px;color:#666;margin-top:4px}
+  .res-ico{display:inline-block;width:20px;height:16px;vertical-align:-3px;margin-left:4px;background:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABoAAAAWCAYAAADeiIy1AAACvklEQVR4nJWUS0hUYRTHf3cYbGwcRxjbTAsH0VGylUyJmOAornoQCLloVUS0SRxaiAPBgJCrZsogQiwhaqEghOUixCxsNjZNERppD4zAEkubyUcP8Gtx5z7n6R8u9/u+czi/c75z7oVdSIxbhLpedQoRQwDMDSLmBtFsMW2tyFIwZNUpcO9oQWznUSCeMvCUaX6SD0l8QSgPgFQwKIagwgmfE/JBaj0fh7r61B5U+3xc3trdrQBYdwvZ/JQKUAHTI+Dv1DmaIJVNHRRvjyH5kPJeneG+K5zYazM4KdWYIHrlrEjEEJIPaWMUsfyxCIDqVid2EkaIrpLKpg721o1JIjYm98Ynt6fgHm2MIpbFPtzSqlzVX9RrVDT7Qr5KJbheBYMUBQKBtNEFOG6NcPgQlJzKHDPvMJgDh8Nhnk4/MfiMP3wEwNJPuHygVPS9TabBcoICgYDo6urKl4uqkWulWW1ZQbkgP9bW086mJ2RIpmogy58hG8Tj8XBjYACv15tm6+xO0tmdzJa31rh7J5rVXnhK9+Nq8GI7diYNoqjF72dxcZFoNEpfYwQAu80C7p3sU6dAHP/2aBaH/HIVleNq8DK540rLssXvZ3h4mJLHt+kJJbHbLASvVxt8+qcW5O9IXwkAG8ZgjnIN7nKVE69tVPeJRIK19XXCpyMEe2rU896LNlZebQFw57mF/qkFyfph2xi4qsS4//X7Dw6bDLv78h0HU6BEIsHWs/vYgOCbGgNAgSysbKpXYwUInKsHIDIURw+uKtbWE0vfAfg6ftOQiD57I8Aow3grQDN0+ZsMcTm2uXK1zRAgeGmKs0e0vR4Sfe9Qe5T9O9JVadbErQcAHL1wMisAtEFQQZGhuKGaQpQJkgmggkKTM1KovVmYMzeDB2dfS71tNcIMyQdQlNEQajeOfGhyRvVTYIpyBdfrP2JPLBEOldT5AAAAAElFTkSuQmCC) no-repeat center/contain}
   #msg{margin-top:12px;font-weight:bold}
   #link a{display:block;margin-top:8px;padding:12px;background:#fff;border:1px solid #4a7c1f;border-radius:8px;color:#2d5a0a;text-align:center;font-size:16px;text-decoration:none}
   a.dl{display:block;box-sizing:border-box;margin:16px 0 0;padding:12px;background:#fff;border:1px solid #4a7c1f;border-radius:8px;color:#2d5a0a;text-align:center;font-size:15px;text-decoration:none}
@@ -143,6 +144,7 @@ const totalNum = () => Number(digits($('total').value)) || 0;
 const lsGet = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 const newRid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const mkIco = () => { const s = document.createElement('span'); s.className = 'res-ico'; return s; };
 
 // Бейдж на иконке приложения: число открытых заявок (ещё не собрано полностью)
 function updateBadge(list) {
@@ -352,27 +354,28 @@ function render(d, keepSel) {
   const colors = {};
   data.requests.forEach(r => { if (r.color) colors[r.name.trim().toLowerCase()] = r.color; });
 
-  // последние записи: боковая полоска в цвет получателя
+  // последние записи: боковая полоска в цвет получателя, иконка после суммы
   const rc = $('recent'); rc.innerHTML = '';
   const recent = data.recent.filter(r => activeNames.has(r.to.trim().toLowerCase()));
   if (!recent.length) rc.innerHTML = '<div class="small">No entries yet</div>';
   recent.forEach(r => {
     const div = document.createElement('div');
     div.className = 'card rec' + (r.cancelled ? ' off' : '') + (r.pending ? ' pend' : '');
-    div.textContent = r.time + ' · ' + r.player + ' → ' + r.to + ': ' + fmt(r.total) +
-      (r.cancelled ? ' (cancelled)' : '') + (r.pending ? ' · sending…' : '');
+    div.append(r.time + ' · ' + r.player + ' → ' + r.to + ': ' + fmt(r.total),
+      mkIco(),
+      (r.cancelled ? ' (cancelled)' : '') + (r.pending ? ' · sending…' : ''));
     const col = colors[r.to.trim().toLowerCase()];
     if (col) div.style.borderLeftColor = col;
     rc.appendChild(div);
   });
 
-  // заявки: полоска прогресса в цвет ячейки
+  // заявки: полоска прогресса в цвет ячейки, иконка после каждого числа
   const rq = $('reqs'); rq.innerHTML = '';
   active.forEach(r => {
     const div = document.createElement('div');
     div.className = 'card';
     const pct = r.need ? Math.min(100, Math.round(r.got / r.need * 100)) : 0;
-    div.textContent = r.name + ': ' + fmt(r.got) + ' of ' + fmt(r.need);
+    div.append(r.name + ': ' + fmt(r.got), mkIco(), ' of ' + fmt(r.need), mkIco());
     const bar = document.createElement('div'); bar.className = 'bar';
     const i = document.createElement('i'); i.style.width = pct + '%';
     if (r.color) {

@@ -369,13 +369,13 @@ function render(d, keepSel) {
     rc.appendChild(div);
   });
 
-  // заявки: полоска прогресса в цвет ячейки, иконка после каждого числа
+  // заявки: полоска прогресса в цвет ячейки, без иконок
   const rq = $('reqs'); rq.innerHTML = '';
   active.forEach(r => {
     const div = document.createElement('div');
     div.className = 'card';
     const pct = r.need ? Math.min(100, Math.round(r.got / r.need * 100)) : 0;
-    div.append(r.name + ': ', mkIco(), fmt(r.got) + ' of ', mkIco(), fmt(r.need));
+    div.textContent = r.name + ': ' + fmt(r.got) + ' of ' + fmt(r.need);
     const bar = document.createElement('div'); bar.className = 'bar';
     const i = document.createElement('i'); i.style.width = pct + '%';
     if (r.color) {

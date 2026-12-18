@@ -1,9 +1,10 @@
 // ==UserScript==
 // @name         Travian: hospital shipments -> Google Sheets
 // @namespace    travian-sheet-sender
-// @version      2.6
-// @description  Logs resources you send to an alliance hospital request into the shared sheet, plus a compact floating window with active requests (mobile-friendly)
-// @include     https://ts5.x1.europe.travian.com/*
+// @version      2.7
+// @description  Logs resources you send to an alliance hospital request into the shared sheet, plus a compact floating window with active requests (mobile-friendly, manual refresh on phones)
+// @include      https://*.europe.travian.*/*
+// @include      https://*.international.travian.*/*
 // @grant        GM_xmlhttpRequest
 // @grant        GM_setValue
 // @grant        GM_getValue
@@ -14,13 +15,15 @@
 // ==/UserScript==
 (function () {
   'use strict';
-  console.log('[Sheet] script loaded (multi-lang v2.6)');
+  console.log('[Sheet] script loaded (multi-lang v2.7)');
   const WEB_APP = 'https://script.google.com/macros/s/AKfycbxllR_kHm99Df_xNA0PMz5kkVBiqzEjbrlsrRSWIb0zO9Bi7Pmbpg-sZJb9kS0heYFQ7Q/exec';
   const FORM_URL = 'https://ikabot23.github.io/hospital-form';
   const SHOW_PANEL = true;              // false = hide the floating window
   const PANEL_MODE = 'page';            // 'page'  = like ResourceBar+ (absolute in <body>, moves with the page)
                                         // 'fixed' = glued to the screen (stays in place while scrolling)
-  const REFRESH_AFTER_SHIPMENT = false; // true = also refresh the window after you send resources
+  const REFRESH_AFTER_SHIPMENT = false; // true = also refresh the window after you send resources (desktop only)
+  // touch screen / narrow screen: on phones data is refreshed ONLY with the ↻ button
+  const IS_MOBILE = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 700;
   const clean = s => String(s).replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim();
   let panelApi = null;   // set by the floating window
   function getToken() {
@@ -100,7 +103,8 @@
         console.log('[Sheet]', r.status, txt);
         if (txt === 'ok') {
           toast('Sheet: shipment saved');
-          if (REFRESH_AFTER_SHIPMENT && panelApi) setTimeout(() => panelApi.refresh(), 1500);
+          // on phones the window is refreshed only with the ↻ button
+          if (REFRESH_AFTER_SHIPMENT && !IS_MOBILE && panelApi) setTimeout(() => panelApi.refresh(), 1500);
         } else if (txt === 'forbidden') {
           GM_setValue('token', '');
           toast('Sheet: wrong secret code, you will be asked again on the next shipment');
@@ -189,8 +193,7 @@
   function initPanel() {
     if (document.getElementById('hospital-panel-host')) return;   // already created (e.g. a second copy of the script)
     const PAGE = PANEL_MODE === 'page';
-    // touch screen / narrow screen -> bigger window and bigger buttons
-    const MOBILE = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 700;
+    const MOBILE = IS_MOBILE;
     const fmt = n => Number(n).toLocaleString('en-US');
     const el = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
     const isActive = r => r.need > 0 && r.need - r.got > 0;
@@ -383,7 +386,7 @@
         list.append(row);
       });
     }
-    // ----- data: refreshed only with the ↻ button and on the first visit in a browser tab -----
+    // ----- data: refreshed only with the ↻ button (desktop also once on the first visit in a browser tab) -----
     let cachedAt = 0, busy = false, hasData = false;
     function fail(text) {
       if (hasData) upd.textContent = text + ' - press ↻';        // keep the last data on screen
@@ -431,7 +434,7 @@
     } else if (!GM_getValue('token')) {
       showMsg('Secret code needed', true);
     } else {
-      showMsg('Loading…');
+      showMsg(MOBILE ? 'Press ↻ to load' : 'Loading…');
     }
     // first visit in this browser tab (or nothing saved yet): refresh once
     let firstVisit = true;
@@ -439,7 +442,8 @@
       firstVisit = !sessionStorage.getItem('hospitalPanelSeen');
       sessionStorage.setItem('hospitalPanelSeen', '1');
     } catch (e) {}
-    if (firstVisit || !hasData) {
+    // on phones there is no automatic refresh: data loads only with the ↻ button
+    if (!MOBILE && (firstVisit || !hasData)) {
       // небольшая задержка, чтобы игровые часы успели появиться в DOM
       setTimeout(() => refresh(30000), 600);
     }
